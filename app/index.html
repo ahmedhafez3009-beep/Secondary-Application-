@@ -3051,7 +3051,7 @@ function showSetup(){
   function step4(){ $("setupContacts").innerHTML = contactRows(S.contacts||[]); show(3); }
   $("setupSkip4").onclick = function(){ finish(); };
   $("setupGo4").onclick = function(){ var cs = readContacts($("setupContacts")); if(cs===null) return; S.contacts = cs; finish(); };
-  function finish(){ stat("setup-"+stage+"-"+track, true, "اختيار السنة والشعبة"); stat("gender-"+gender, true, gender==="m"?"ولد":"بنت"); S.name = name; S.gender = gender; S.stage = stage; S.track = track; S.setup = true; S.who = who; S.school = school; stat("school-"+school, true, school==="exp" ? "مدرسة لغات" : "مدرسة عربي"); S.pg = who==="parent" ? pg : ""; S.view = ""; stat("who-"+who, true, who==="parent" ? "ولي أمر" : "طالب"); curSubj = null; curPart = 0; save(); $("setup").classList.remove("on"); renderAll(); confetti(40); toast(V()==="parent" ? "يلا نتابع "+kidName()+" سوا 🚀" : (S.name ? "يلا بينا يا "+S.name+" 🚀" : "يلا بينا 🚀")); }
+  function finish(){ stat("setup-"+stage+"-"+track, true, "اختيار السنة والشعبة"); stat("gender-"+gender, true, gender==="m"?"ولد":"بنت"); S.name = name; S.gender = gender; S.stage = stage; S.track = track; S.setup = true; S.who = who; S.school = school; stat("school-"+school, true, school==="exp" ? "مدرسة لغات" : "مدرسة عربي"); S.pg = who==="parent" ? pg : ""; S.view = ""; stat("who-"+who, true, who==="parent" ? "ولي أمر" : "طالب"); curSubj = null; curPart = 0; save(); $("setup").classList.remove("on"); renderAll(); confetti(40); toast(V()==="parent" ? "يلا نتابع "+kidName()+" سوا 🚀" : (S.name ? "يلا بينا يا "+S.name+" 🚀" : "يلا بينا 🚀")); try{ if(localStorage.getItem("khutwa-guide")!=="1" && typeof showGuide==="function") setTimeout(showGuide, 750); }catch(e){} }
   show(0);
   $("setup").classList.add("on");
 }
@@ -3220,7 +3220,64 @@ $("admWrap").hidden = !CFG.sv;
 initialSync();
 (function(){ try{ var seen = parseInt(localStorage.getItem("khutwa-curr-seen")||"0",10); if(seen && seen < currV && S.setup) toast("📚 المناهج اتحدثت: دروس جديدة اتضافت، وتقدمك زي ما هو"); localStorage.setItem("khutwa-curr-seen", String(currV)); }catch(e){} })();
 checkCurriculum();
-setTimeout(function(){ usePing(); svFlush(); newsCheck(function(){ if(svDue() && !$("setup").classList.contains("on")) svShow(); }); }, 1200);
+/* ---- first-open guide + "كلمة ليك" daily nudge ---- */
+function loggedToday(){ var t = today(); if(S.att && S.att[t]) return true; try{ return allStepDates().some(function(x){ return x.d===t; }); }catch(e){ return false; } }
+function dailyPick(){
+  var c, o; try{ c = badgeCtx(); o = overall(); }catch(e){ c = {steps:0,exams:0,mist:0,fixed:0,backup:false}; o = {pct:0}; }
+  var logged = loggedToday(), subs = [];
+  try{ subs = activeSubjects().map(function(sk){ return {sk:sk, st:subjStats(sk,true)}; }).filter(function(x){ return x.st.total; }); }catch(e){}
+  var low = subs.filter(function(x){ return x.st.pct<50; }).sort(function(a,b){ return a.st.pct-b.st.pct; })[0];
+  var N = [];
+  if(c.steps===0) N.push({p:100,ic:"🚀",t:"ابدأ أول درس النهاردة",why:"لسه ماذاكرتش ولا درس على خُطوة.",ex:"افتح أي مادة، اختار درس، واعمل الـ4 خطوات: 🎧 استماع، 💡 فهم، ✍️ حل، 🔁 مراجعة.",cta:"افتح المنهج",pg:"curr"});
+  else if(!logged) N.push({p:92,ic:"📅",t:"النهاردة لسه فاضي",why:"ماسجّلتش مذاكرة ولا حضور النهاردة لحد دلوقتي.",ex:"ذاكرت درس؟ علّم خطواته. يوم مدرسة؟ سجّل حضورك. حاجة صغيرة كل يوم بتفرق.",cta:"سجّل النهاردة",pg:"curr"});
+  if(!c.exams) N.push({p:80,ic:"⏰",t:"حدّد امتحاناتك",why:"ماحددتش أي امتحان، فمش هتعرف فاضلّك كام يوم.",ex:"ضيف تاريخ امتحان الشهر، وخُطوة هتقولك تذاكر كام درس كل يوم عشان تخلّص قبله.",cta:"ضيف امتحان",pg:"plan"});
+  if(low) N.push({p:70,ic:"🎯",t:"ركّز شوية في "+CURR[low.sk].name,why:CURR[low.sk].name+" لسه عند "+Math.round(low.st.pct)+"% بس — أقل مادة عندك.",ex:"ذاكر درس واحد بس من "+CURR[low.sk].name+" النهاردة، وهتلاقي النسبة اتحرّكت.",cta:"افتح "+CURR[low.sk].name,pg:"curr"});
+  if(c.mist && c.mist>c.fixed) N.push({p:60,ic:"📝",t:"راجع كشكول الغلطات",why:"عندك "+(c.mist-c.fixed)+" غلطة لسه محتاجة مراجعة.",ex:"افتح الكشكول، اقرا الغلطة وحاول تجاوبها من دماغك الأول قبل ما تبصّ للإجابة.",cta:"افتح الغلطات",pg:"mist"});
+  if(!c.backup && c.steps>20) N.push({p:50,ic:"☁️",t:"خلّي تقدمك في أمان",why:"تقدمك متحفوظ على الموبايل بس — لو مسحت التطبيق هيضيع.",ex:"من الإعدادات اعمل نسخة احتياطية (Backup)، وترجّعها على أي جهاز وقت ما تحب.",cta:"افتح الإعدادات",pg:"set"});
+  N.push({p:10,ic:"🏆",t:"ماشي تمام!",why:"إنت خلّصت "+Math.round(o.pct||0)+"% من المنهج. كمّل درس النهاردة وحافظ على استمراريتك.",ex:"درس واحد كل يوم يخلّيك سابق زمايلك بمراحل من غير ضغط.",cta:"كمّل مذاكرة",pg:"curr"});
+  N.sort(function(a,b){ return b.p - a.p; });
+  return N[0];
+}
+function showDaily(){
+  if(!S.setup || document.querySelector(".modal.on")) return;
+  var n = dailyPick(); if(!n) return;
+  var hr = new Date().getHours(), hi = hr<12?"صباح الخير":(hr<18?"نهارك سعيد":"مساء الخير"), nm = S.name ? ("، يا "+S.name) : "";
+  var m = document.createElement("div"); m.className = "modal on"; m.id = "daily";
+  m.innerHTML = '<div class="sheet"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px"><div style="font-weight:800;color:var(--accent);display:flex;align-items:center;gap:7px"><span>✦</span> كلمة ليك</div><button type="button" class="x" id="dClose" aria-label="إغلاق">✕</button></div>'
+    + '<div style="color:var(--muted);font-size:14px;margin-bottom:16px">'+hi+nm+' 👋</div>'
+    + '<div style="display:flex;gap:13px;align-items:flex-start;margin-bottom:14px"><span style="flex:none;width:54px;height:54px;border-radius:16px;background:var(--line);display:grid;place-items:center;font-size:26px">'+n.ic+'</span><div style="flex:1;min-width:0"><div style="font-weight:800;font-size:18px;color:var(--ink);line-height:1.3">'+esc(n.t)+'</div><div style="color:var(--muted);margin-top:4px;line-height:1.5">'+esc(n.why)+'</div></div></div>'
+    + '<div style="background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 13px;margin-bottom:17px"><div style="font-weight:700;color:var(--accent);font-size:13px;margin-bottom:4px">💡 اعمل كده</div><div style="color:var(--ink);font-size:14.5px;line-height:1.55">'+esc(n.ex)+'</div></div>'
+    + '<button class="btn" type="button" id="dGo" style="width:100%">'+esc(n.cta)+' ←</button>'
+    + '<button type="button" id="dLater" style="width:100%;margin-top:10px;background:none;border:none;color:var(--muted);padding:8px;font:inherit;cursor:pointer">تمام، بعدين</button></div>';
+  document.body.appendChild(m);
+  function close(){ m.classList.remove("on"); setTimeout(function(){ if(m.parentNode) m.parentNode.removeChild(m); }, 200); }
+  m.querySelector("#dClose").onclick = close; m.querySelector("#dLater").onclick = close;
+  m.querySelector("#dGo").onclick = function(){ close(); go(n.pg); };
+  m.addEventListener("click", function(e){ if(e.target===m) close(); });
+  try{ genderize(m); }catch(e){}
+}
+function showGuide(){
+  if(document.querySelector("#guide")) return;
+  var steps = [
+    {ic:"📚",t:"افتح مادة وذاكر درس",d:"اختار المادة، افتح الدرس، وذاكره على الـ4 خطوات.",ex:"مثال: تاريخ ← بناء الدولة المصرية ← 🎧 اسمع، 💡 افهم، ✍️ حل، 🔁 راجع."},
+    {ic:"✅",t:"علّم اللي خلّصته",d:"بعد كل خطوة علّمها، وخُطوة بتحسب نسبة مذاكرتك لوحدها.",ex:"مثال: خلّصت الحل؟ اضغط ✍️ — هتلاقي نسبة الدرس والمادة طلعت."},
+    {ic:"▶️",t:"فيه شرح بالفيديو",d:"بعض الدروس عليها شرح رسمي بالفيديو جوه «مصادر الدرس».",ex:"مثال: درس بناء الدولة المصرية فيه شرح كامل + حل أسئلة الكتاب."},
+    {ic:"🗓️",t:"سجّل حضورك",d:"علّم أيام حضورك عشان الدروس ماتتراكمش عليك.",ex:"مثال: يوم مدرسة حضرته؟ علّمه حاضر ✅ من صفحة الحضور."},
+    {ic:"🎯",t:"حدّد هدفك وامتحاناتك",d:"ضيف امتحاناتك، وخُطوة تقسّملك المنهج على الأيام.",ex:"مثال: امتحان بعد 20 يوم؟ هتقولك تذاكر كام درس في اليوم عشان تخلّص."},
+    {ic:"📤",t:"ابعت تقريرك لأهلك",d:"كل أسبوع ابعت تقرير تقدمك بضغطة على واتساب.",ex:"مثال: ولي الأمر يشوف نسبتك وحضورك من غير ما يسألك كل يوم."}
+  ];
+  var m = document.createElement("div"); m.className = "modal on"; m.id = "guide";
+  m.innerHTML = '<div class="sheet"><div style="text-align:center;margin-bottom:4px"><div style="font-size:30px">👋</div><h2 style="margin:6px 0 2px">أهلاً بيك في خُطوة</h2><div class="muted" style="font-size:14px">دليل سريع عشان تستفيد أقصى استفادة — بالأمثلة</div></div>'
+    + '<div style="display:flex;flex-direction:column;gap:11px;margin:16px 0">'
+    + steps.map(function(s,i){ return '<div style="display:flex;gap:12px;align-items:flex-start;background:var(--bg);border:1px solid var(--line);border-radius:15px;padding:12px 13px"><span style="flex:none;width:44px;height:44px;border-radius:13px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:21px">'+s.ic+'</span><div style="flex:1;min-width:0"><div style="font-weight:800;color:var(--ink)"><span style="color:var(--accent)">'+(i+1)+'.</span> '+esc(s.t)+'</div><div style="color:var(--muted);font-size:14px;margin:2px 0 5px;line-height:1.5">'+esc(s.d)+'</div><div style="color:var(--ink);font-size:13px;background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:7px 9px;line-height:1.5">'+esc(s.ex)+'</div></div></div>'; }).join("")
+    + '</div><button class="btn" type="button" id="gStart" style="width:100%">يلا نبدأ 🚀</button></div>';
+  document.body.appendChild(m);
+  function close(){ try{ localStorage.setItem("khutwa-guide","1"); }catch(e){} m.classList.remove("on"); setTimeout(function(){ if(m.parentNode) m.parentNode.removeChild(m); }, 200); }
+  m.querySelector("#gStart").onclick = close;
+  try{ genderize(m); }catch(e){}
+}
+setTimeout(function(){ usePing(); svFlush(); newsCheck(function(){ if(svDue() && !$("setup").classList.contains("on")) svShow(); });
+  if(S.setup && !$("setup").classList.contains("on")){ var seen=true; try{ seen = localStorage.getItem("khutwa-guide")==="1"; }catch(e){} if(!seen) showGuide(); else showDaily(); } }, 1200);
 (function(){ var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone===true;
   stat("/app", false, "التطبيق"); stat(standalone ? "open-installed" : "open-browser", true, standalone ? "فتح من الأيقونة" : "فتح من المتصفح");
   if(S.setup && S.stage) stat("active-"+S.stage, true, "طالب نشط · "+(STAGES[S.stage]?STAGES[S.stage].label:""));
