@@ -549,6 +549,11 @@ html[dir="ltr"] .legend span, html[dir="ltr"] .lg span{white-space:nowrap}
     <div class="muted" style="margin-bottom:8px">بيفتح واتساب على الرقم والرسالة جاهزة. فاضل بس تدوسي «إرسال».</div>
     <div id="sendBtns"></div>
   </div>
+  <div class="card" id="challengeCard">
+    <h3>🏁 تحدّى صحابك</h3>
+    <div class="muted" style="margin-bottom:10px">ابعت لزمايلك نسبتك وتحدّاهم يلحقوك — بضغطة على واتساب. كل مشاركة بتعرّف صاحب جديد على خُطوة.</div>
+    <a class="btn" id="challengeWa" href="#" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none">🏁 تحدّى صحابك على واتساب</a>
+  </div>
   <div class="card">
     <h3>🖼️ صورة تقدمك</h3>
     <div class="muted" style="margin-bottom:8px">للسوشيال أو للأهل. فيها النسبة والمواد والحضور بس، من غير أي تفاصيل تانية.</div>
@@ -1330,7 +1335,7 @@ function toggleStep(id, s){
 function checkUnitDone(id){
   var key = unitKeyOf(id), p = key.split("."), sk = p[0], pi = +p[1]; if(!CURR[sk]) return;
   var u = getUnits(sk,pi).filter(function(x){ return x.key===key; })[0]; if(!u) return;
-  var ts = unitTopics(u); if(ts.length && ts.every(function(x){ return stepsDone(x.id)===4; })){ setTimeout(function(){ toast("🏆 خلّصتي "+u.title+" كلها!"); confetti(90); },1200); }
+  var ts = unitTopics(u); if(ts.length && ts.every(function(x){ return stepsDone(x.id)===4; })){ setTimeout(function(){ toast("🏆 خلّصتي "+u.title+" كلها!"); confetti(90); },1200); setTimeout(function(){ try{ offerShare("خلّصت "+u.title+"!"); }catch(e){} }, 2800); }
 }
 
 /* ---------- curriculum page ---------- */
@@ -1784,7 +1789,7 @@ var badgeLock = false;
 function checkBadges(){
   if(badgeLock || !S.setup) return; var c = badgeCtx(), fresh = [];
   BADGES.forEach(function(b){ if(!S.badges[b[0]] && b[4](c)){ S.badges[b[0]] = today(); fresh.push(b); } });
-  if(fresh.length){ badgeLock = true; save(); badgeLock = false; var b = fresh[fresh.length-1]; setTimeout(function(){ toast("🏅 وسام جديد: "+b[1]+" "+b[2]); confetti(60); }, 900); }
+  if(fresh.length){ badgeLock = true; save(); badgeLock = false; var b = fresh[fresh.length-1]; setTimeout(function(){ toast("🏅 وسام جديد: "+b[1]+" "+b[2]); confetti(60); }, 900); setTimeout(function(){ try{ offerShare("وسام جديد: "+b[2]+" "+b[1]); }catch(e){} }, 2400); }
 }
 function renderBadges(){
   var got = BADGES.filter(function(b){ return S.badges[b[0]]; }).length;
@@ -1855,6 +1860,24 @@ $("imgSave").addEventListener("click",function(){ canvasBlob(function(b){ if(b) 
 $("imgShare").addEventListener("click",function(){ stat("share-image", true, "مشاركة صورة التقدم"); canvasBlob(function(b){ if(!b) return; var f = null; try{ f = new File([b], "khutwa-"+today()+".png", {type:"image/png"}); }catch(e){} if(f && navigator.canShare && navigator.canShare({files:[f]})){ navigator.share({files:[f], title:"تقدمي في خُطوة"}).catch(function(){}); } else { saveBlob(b, "khutwa-"+today()+".png"); toast("الموبايل ده مش بيدعم المشاركة المباشرة، فنزّلنا الصورة"); } }); });
 function copyText(v){ try{ navigator.clipboard.writeText(v).then(function(){ toast("اتنسخ ✔"); }, function(){ toast("انسخيه يدوي"); }); }catch(e){ toast("انسخيه يدوي"); } }
 function reportText(){ return weekMessage().replace("\n\n"+trS("خُطوة · Created by Add Value"),"")+"\n\n"+trS("🔗 التقرير كامل:")+"\n"+reportUrl()+"\n\n"+trS("خُطوة · Created by Add Value"); }
+function shareUrl(src){ var b = CFG.siteUrl || siteBase(); return b + (b.indexOf("?")<0?"?":"&") + "src=" + (src||"share"); }
+function challengeText(){ var o; try{ o = overall(); }catch(e){ o = {pct:0}; } var p = Math.round(o.pct||0); var nm = S.name ? (" أنا "+S.name+"،") : ""; return "🔥"+nm+" خلّصت "+p+"% من المنهج على تطبيق خُطوة!\nتقدر تلحقني؟ التطبيق مجاني وبيحسبلك نسبة مذاكرتك من المنهج خطوة بخطوة:\n"+shareUrl("share")+"\n\nخُطوة · Add Value"; }
+function challengeWaLink(){ return "https://wa.me/?text="+encodeURIComponent(challengeText()); }
+function offerShare(title){
+  try{ if(localStorage.getItem("khutwa-shareprompt")===today()) return; }catch(e){}
+  if(document.querySelector(".modal.on") || !S.setup) return;
+  try{ localStorage.setItem("khutwa-shareprompt", today()); }catch(e){}
+  var m = document.createElement("div"); m.className = "modal on"; m.id = "sharep";
+  m.innerHTML = '<div class="sheet"><div style="text-align:center"><div style="font-size:32px">🎉</div><h2 style="margin:6px 0 2px">'+esc(title)+'</h2><div class="muted" style="margin-bottom:16px">تحب تتحدّى صحابك وتوريهم نسبتك؟ كل ما تشارك، صاحب جديد يجرّب خُطوة.</div></div>'
+    + '<a class="btn" id="spGo" href="'+esc(challengeWaLink())+'" target="_blank" rel="noopener noreferrer" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none">🏁 تحدّى صحابك على واتساب</a>'
+    + '<button type="button" id="spLater" style="width:100%;margin-top:10px;background:none;border:none;color:var(--muted);padding:8px;font:inherit;cursor:pointer">مش دلوقتي</button></div>';
+  document.body.appendChild(m);
+  function close(){ m.classList.remove("on"); setTimeout(function(){ if(m.parentNode) m.parentNode.removeChild(m); }, 200); }
+  m.querySelector("#spLater").onclick = close;
+  m.querySelector("#spGo").onclick = function(){ try{ stat("share-challenge", true, "تحدّى صحابك"); }catch(e){} setTimeout(close, 400); };
+  m.addEventListener("click", function(e){ if(e.target===m) close(); });
+  try{ genderize(m); }catch(e){}
+}
 function contactButtons(box){
   var cs = S.contacts||[];
   box.innerHTML = cs.length ? cs.map(function(c,i){ return '<a class="btn" data-sendi="'+i+'" href="'+esc(waLink(c.num, reportText()))+'" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;margin-bottom:8px">📤 ابعتي لـ <span data-nog>'+esc(c.n)+'</span></a>'; }).join("") : '<div class="muted">مفيش أرقام متسجلة. ضيفيها من المزيد ← الإعدادات ← أرقام المتابعة.</div>';
@@ -1865,6 +1888,7 @@ function renderShare(){
   drawShare();
   var u = reportUrl(); $("repLink").value = u; $("repWa").href = "https://wa.me/?text="+encodeURIComponent(trS("📊 تقرير مذاكرتي في خُطوة:")+"\n"+u);
   var m = weekMessage(); $("weekMsg").value = m; $("msgWa").href = "https://wa.me/?text="+encodeURIComponent(m);
+  if($("challengeWa")){ $("challengeWa").href = challengeWaLink(); $("challengeWa").onclick = function(){ try{ stat("share-challenge", true, "تحدّى صحابك"); }catch(e){} }; }
 }
 $("repCopy").addEventListener("click",function(){ stat("share-report-link", true, "نسخ لينك التقرير"); copyText($("repLink").value); });
 $("msgCopy").addEventListener("click",function(){ copyText($("weekMsg").value); });
