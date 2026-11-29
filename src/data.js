@@ -983,7 +983,16 @@ var CFG = {
  evalDefault:[], evalLocked:false, monthlyDefault:false,
  setupText:"كل درس بيتذاكر على 4 خطوات: 🎧 تسمعي، 💡 تفهمي، ✍️ تحلي، 🔁 تراجعي. اختاري سنتك وشعبتك، والتطبيق هيجهزلك المنهج كله.",
  attInfo:["الحضور المنتظم بيخليكي ماشية مع الشرح أول بأول، ومش هتتراكم عليكي الدروس.","لو فيه أيام لازم تحضريها (تقييمات أو امتحانات أو حصص مهمة)، حدديها من الإعدادات كأيام تقييم ⭐ وهتظهر ليها نسبة لوحدها.","تأكدي من قواعد الحضور ونسب التقييمات المطلوبة من مدرستك، لأنها ممكن تتعدل."],
- footNote:"المناهج حسب كتب 2026/2027. بعض أسماء الدروس تقريبية أو ناقصة، فعدّليها ✏️ أو ضيفي الناقص من صفحة المنهج."
+ footNote:"المناهج حسب كتب 2026/2027. بعض أسماء الدروس تقريبية أو ناقصة، فعدّليها ✏️ أو ضيفي الناقص من صفحة المنهج.",
+ vids:{"b2hi.0.0.0":[
+   {t:"الدرس كامل: بناء الدولة المصرية",u:"https://www.youtube.com/watch?v=gqgDensYMsU"},
+   {t:"1) يعني إيه دولة؟",u:"https://www.youtube.com/watch?v=P61h-tVxGwE"},
+   {t:"2) حدود مصر وملخص الفصل ١",u:"https://www.youtube.com/watch?v=jIP8LxmY2XI"},
+   {t:"3) السلطة والسيادة",u:"https://www.youtube.com/watch?v=-GdtwLRkdTc"},
+   {t:"4) ليه مصر قامت واستمرت؟",u:"https://www.youtube.com/watch?v=9aam26-2aak"},
+   {t:"5) حل أسئلة الكتاب ص18–19",u:"https://www.youtube.com/watch?v=UKmzl-zWfZQ"},
+   {t:"6) حل أسئلة ص20 + المراجعة",u:"https://www.youtube.com/watch?v=EFFrX2EaZTo"}
+ ]}
 };
 function stageOf(s){ return STAGES[(s && s.stage) || ""] || null; }
 ["sections","weights","weightNote","scopes","monthlyCols","monthlyTitle","sectionWord"].forEach(function(k){
