@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://ahmedhafez3009-beep.github.io/Secondary-Application-/sitemap.xml

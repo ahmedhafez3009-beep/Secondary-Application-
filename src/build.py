@@ -101,7 +101,9 @@ for f in sorted(glob.glob('quiz/*.json')):
     qidx[sk]=sorted(k for k,v in q.get('by',{}).items() if v)
     json.dump(q,open(OUT+'/app/quiz/'+sk+'.json','w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 json.dump(qidx,open(OUT+'/app/quiz/index.json','w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
-open(OUT+'/robots.txt','w').write('User-agent: *\nAllow: /\n')
+open(OUT+'/robots.txt','w').write('User-agent: *\nAllow: /\n\nSitemap: https://ahmedhafez3009-beep.github.io/Secondary-Application-/sitemap.xml\n')
+_base='https://ahmedhafez3009-beep.github.io/Secondary-Application-/'
+open(OUT+'/sitemap.xml','w',encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>'+_base+'</loc></url>\n  <url><loc>'+_base+'story.html</loc></url>\n</urlset>\n')
 open(OUT+'/README.md','w',encoding='utf-8').write('''# خُطوة
 
 تطبيق مجاني لطلاب الثانوي في مصر: كل درس بيتذاكر على 4 خطوات (سماع، فهم، حل، مراجعة)، والتطبيق بيحسب نسبة المذاكرة من المنهج، والحضور، والتقدم يوم بيوم.
