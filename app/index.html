@@ -397,6 +397,12 @@ html[dir="ltr"] .legend span, html[dir="ltr"] .lg span{white-space:nowrap}
     <button class="tile" type="button" data-go="watch"><span class="e">👀</span><b>لوحة المتابعة</b><span>للأهل والمدرسين والأصحاب</span></button>
   </div>
   <h2 style="margin-top:6px">الإعدادات</h2>
+  <div class="card" id="remCard">
+    <h3>⏰ تذكير المذاكرة اليومي</h3>
+    <div class="muted" style="margin-bottom:10px">فعّل تذكير يرنّ على موبايلك كل يوم في نفس المعاد — عشان ماتنساش تذاكر، حتى والتطبيق مقفول.</div>
+    <div class="row" style="gap:8px;align-items:center"><input type="time" id="remTime" value="19:00" class="en" style="flex:1"><button class="btn" type="button" id="remSet" style="flex:1">فعّل التذكير ⏰</button></div>
+    <div class="muted" id="remHint" style="margin-top:9px;font-size:12.5px">هيتحمّل ملف تقويم صغير — افتحه عشان يضيف التذكير اليومي على موبايلك (مرة واحدة بس).</div>
+  </div>
   <div class="card">
     <h3>👤 بياناتي</h3>
     <label class="muted">الاسم</label>
@@ -3220,6 +3226,36 @@ $("admWrap").hidden = !CFG.sv;
 initialSync();
 (function(){ try{ var seen = parseInt(localStorage.getItem("khutwa-curr-seen")||"0",10); if(seen && seen < currV && S.setup) toast("📚 المناهج اتحدثت: دروس جديدة اتضافت، وتقدمك زي ما هو"); localStorage.setItem("khutwa-curr-seen", String(currV)); }catch(e){} })();
 checkCurriculum();
+/* ---- daily study reminder (phone calendar, works offline) ---- */
+function pad2(n){ return (n<10?"0":"")+n; }
+function makeReminderICS(hhmm){
+  var parts = (hhmm||"19:00").split(":"), hh = Math.min(23,Math.max(0,+parts[0]||19)), mm = Math.min(59,Math.max(0,+parts[1]||0));
+  var now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
+  if(start <= now) start = new Date(start.getTime() + 864e5);
+  function floatStr(d){ return d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+"T"+pad2(d.getHours())+pad2(d.getMinutes())+"00"; }
+  function utcStr(d){ return d.getUTCFullYear()+pad2(d.getUTCMonth()+1)+pad2(d.getUTCDate())+"T"+pad2(d.getUTCHours())+pad2(d.getUTCMinutes())+pad2(d.getUTCSeconds())+"Z"; }
+  var url = (CFG.siteUrl||"");
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Khutwa//Study Reminder//AR","CALSCALE:GREGORIAN","METHOD:PUBLISH",
+    "BEGIN:VEVENT","UID:khutwa-remind-"+Date.now()+"@khutwa","DTSTAMP:"+utcStr(now),"DTSTART:"+floatStr(start),"RRULE:FREQ=DAILY",
+    "SUMMARY:⏰ وقت المذاكرة — افتح خُطوة",
+    "DESCRIPTION:ذاكر درس وعلّم خطواتك على خُطوة.\\n"+url,
+    "BEGIN:VALARM","TRIGGER:PT0M","ACTION:DISPLAY","DESCRIPTION:وقت المذاكرة 📚","END:VALARM",
+    "END:VEVENT","END:VCALENDAR"].join("\r\n");
+}
+function setReminder(){
+  var t = ($("remTime")&&$("remTime").value) || "19:00";
+  try{ localStorage.setItem("khutwa-remind", t); }catch(e){}
+  var ics = makeReminderICS(t), blob = new Blob([ics], {type:"text/calendar;charset=utf-8"});
+  var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "khutwa-reminder.ics";
+  document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); if(a.parentNode) a.parentNode.removeChild(a); }, 1500);
+  try{ stat("reminder-set", true, "فعّل التذكير اليومي"); }catch(e){}
+  if($("remHint")) $("remHint").textContent = "تمام! افتح الملف اللي اتحمّل عشان التذكير يتضاف على "+t+" كل يوم. لو ماتحمّلش، جرّب من متصفح تاني.";
+  toast("اتحمّل ملف التذكير ⏰ افتحه عشان يتضاف لتقويمك");
+}
+document.addEventListener("click", function(e){ var b = e.target && e.target.closest && e.target.closest("#remSet"); if(b){ e.preventDefault(); setReminder(); } });
+(function(){ try{ var t = localStorage.getItem("khutwa-remind"); if(t && $("remTime")) $("remTime").value = t; }catch(e){} })();
+function hasReminder(){ try{ return !!localStorage.getItem("khutwa-remind"); }catch(e){ return false; } }
+
 /* ---- first-open guide + "كلمة ليك" daily nudge ---- */
 function loggedToday(){ var t = today(); if(S.att && S.att[t]) return true; try{ return allStepDates().some(function(x){ return x.d===t; }); }catch(e){ return false; } }
 function dailyPick(){
@@ -3233,6 +3269,7 @@ function dailyPick(){
   if(!c.exams) N.push({p:80,ic:"⏰",t:"حدّد امتحاناتك",why:"ماحددتش أي امتحان، فمش هتعرف فاضلّك كام يوم.",ex:"ضيف تاريخ امتحان الشهر، وخُطوة هتقولك تذاكر كام درس كل يوم عشان تخلّص قبله.",cta:"ضيف امتحان",pg:"plan"});
   if(low) N.push({p:70,ic:"🎯",t:"ركّز شوية في "+CURR[low.sk].name,why:CURR[low.sk].name+" لسه عند "+Math.round(low.st.pct)+"% بس — أقل مادة عندك.",ex:"ذاكر درس واحد بس من "+CURR[low.sk].name+" النهاردة، وهتلاقي النسبة اتحرّكت.",cta:"افتح "+CURR[low.sk].name,pg:"curr"});
   if(c.mist && c.mist>c.fixed) N.push({p:60,ic:"📝",t:"راجع كشكول الغلطات",why:"عندك "+(c.mist-c.fixed)+" غلطة لسه محتاجة مراجعة.",ex:"افتح الكشكول، اقرا الغلطة وحاول تجاوبها من دماغك الأول قبل ما تبصّ للإجابة.",cta:"افتح الغلطات",pg:"mist"});
+  if(!hasReminder() && c.steps>=1) N.push({p:65,ic:"⏰",t:"فعّل التذكير اليومي",why:"أسهل طريقة ماتنساش تذاكر: تذكير يرنّ كل يوم في معاد ثابت.",ex:"من الإعدادات، اختار معاد (زي 7 مساءً) وفعّل التذكير — هيتضاف على تقويم موبايلك.",cta:"فعّل التذكير",pg:"set"});
   if(!c.backup && c.steps>20) N.push({p:50,ic:"☁️",t:"خلّي تقدمك في أمان",why:"تقدمك متحفوظ على الموبايل بس — لو مسحت التطبيق هيضيع.",ex:"من الإعدادات اعمل نسخة احتياطية (Backup)، وترجّعها على أي جهاز وقت ما تحب.",cta:"افتح الإعدادات",pg:"set"});
   N.push({p:10,ic:"🏆",t:"ماشي تمام!",why:"إنت خلّصت "+Math.round(o.pct||0)+"% من المنهج. كمّل درس النهاردة وحافظ على استمراريتك.",ex:"درس واحد كل يوم يخلّيك سابق زمايلك بمراحل من غير ضغط.",cta:"كمّل مذاكرة",pg:"curr"});
   N.sort(function(a,b){ return b.p - a.p; });
