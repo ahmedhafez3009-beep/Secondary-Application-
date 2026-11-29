@@ -86,6 +86,7 @@ def page(src,dst,path,title):
     open(OUT+'/'+dst,'w',encoding='utf-8').write(s)
 page('landing.html','index.html','%2F','%D8%A7%D9%84%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%B1%D8%A6%D9%8A%D8%B3%D9%8A%D8%A9')
 page('story.html','story.html','%2Fstory','%D8%A7%D9%84%D8%AD%D9%83%D8%A7%D9%8A%D8%A9')
+page('lessons.html','lessons.html','%2Flessons','%D8%A7%D9%84%D8%AF%D8%B1%D9%88%D8%B3')
 page('report.html','report.html','%2Freport','%D8%AA%D9%82%D8%B1%D9%8A%D8%B1%20%D9%88%D9%84%D9%8A%20%D8%A3%D9%85%D8%B1')
 import subprocess
 cj=subprocess.run(['node','-e','const fs=require("fs");const vm=require("vm");const c={};vm.createContext(c);vm.runInContext(fs.readFileSync("data.js","utf8").replace(/var CFG[\\s\\S]*$/,"")+";this.o={v:CURR_VERSION,CURR:CURR,STAGES:STAGES,MIG:(typeof CURR_MIG!=\x27undefined\x27?CURR_MIG:{})};",c);process.stdout.write(JSON.stringify(c.o));'],capture_output=True,text=True,cwd='.')
@@ -104,7 +105,7 @@ json.dump(qidx,open(OUT+'/app/quiz/index.json','w',encoding='utf-8'),ensure_asci
 open(OUT+'/robots.txt','w').write('User-agent: *\nAllow: /\n\nSitemap: https://ahmedhafez3009-beep.github.io/Secondary-Application-/sitemap.xml\n')
 open(OUT+'/google9dac11a5381bd401.html','w').write('google-site-verification: google9dac11a5381bd401.html')
 _base='https://ahmedhafez3009-beep.github.io/Secondary-Application-/'
-open(OUT+'/sitemap.xml','w',encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>'+_base+'</loc></url>\n  <url><loc>'+_base+'story.html</loc></url>\n</urlset>\n')
+open(OUT+'/sitemap.xml','w',encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>'+_base+'</loc></url>\n  <url><loc>'+_base+'story.html</loc></url>\n  <url><loc>'+_base+'lessons.html</loc></url>\n</urlset>\n')
 open(OUT+'/README.md','w',encoding='utf-8').write('''# خُطوة
 
 تطبيق مجاني لطلاب الثانوي في مصر: كل درس بيتذاكر على 4 خطوات (سماع، فهم، حل، مراجعة)، والتطبيق بيحسب نسبة المذاكرة من المنهج، والحضور، والتقدم يوم بيوم.
