@@ -172,8 +172,8 @@ function ping_(d) {
     if (!f) { dev.appendRow([d.id, today, today, st]); first = isNew = true; }
     else if (dev.getRange(f.getRow(), 3).getValue() !== today) { dev.getRange(f.getRow(), 3, 1, 2).setValues([[today, st]]); first = true; }
     if (first) { const r = dayRow_(days, today); const v = days.getRange(r, 2, 1, 2).getValues()[0]; days.getRange(r, 2, 1, 2).setValues([[+v[0] + 1, +v[1] + (isNew ? 1 : 0)]]); }
-    const p = d.prev || {}; const n = Math.min(500, Math.max(0, Math.round(+p.opens || 0)));
-    if (n && /^\d{4}-\d{2}-\d{2}$/.test(p.date || '') && p.date < today) { const r = dayRow_(days, p.date); days.getRange(r, 4).setValue(+days.getRange(r, 4).getValue() + n); }
+    if (d.prev && d.prev.date) { const p = d.prev, n = Math.min(500, Math.max(0, Math.round(+p.opens || 0))); if (n && /^\d{4}-\d{2}-\d{2}$/.test(p.date) && p.date < today) { const r = dayRow_(days, p.date); days.getRange(r, 4).setValue(+days.getRange(r, 4).getValue() + n); } }
+    else { const vd = /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? d.date : today; const r = dayRow_(days, vd); days.getRange(r, 4).setValue(+days.getRange(r, 4).getValue() + 1); }
     return { ok: true };
   } finally { lock.releaseLock(); }
 }

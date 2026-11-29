@@ -3088,14 +3088,10 @@ $("svyGo").addEventListener("click", function(){ if(!svPick.r || !svPick.a) retu
   S.sv.q = S.sv.q.slice(-12); S.sv.last = today(); save(); $("svy").classList.remove("on"); toast("💚 شكرًا! رأيك وصل"); svFlush(); });
 window.addEventListener("online", svFlush);
 
-/* ---- usage: one ping per device per day (first open), carrying the open count of its previous day ---- */
+/* ---- usage: one ping per app open, counted the same day ---- */
 function usePing(){ var adm = false; try{ adm = localStorage.getItem("khutwa-admin-dev")==="1"; }catch(e){} if(adm || !CFG.sv || S.noStats || navigator.doNotTrack==="1" || !/^https?:$/.test(location.protocol)) return;
-  var t = today(), o = {}; try{ o = JSON.parse(localStorage.getItem("khutwa-opens")||"{}")||{}; }catch(e){}
-  if(o.d===t){ o.n = (o.n||0)+1; try{ localStorage.setItem("khutwa-opens", JSON.stringify(o)); }catch(e){} return; }
   if(!S.sv.id){ var a = new Uint8Array(8); try{ crypto.getRandomValues(a); }catch(e){ for(var i=0;i<8;i++) a[i] = Math.random()*256; } S.sv.id = Array.prototype.map.call(a, function(x){ return ("0"+x.toString(16)).slice(-2); }).join(""); save(); }
-  var prev = (o.d && o.n) ? {date:o.d, opens:o.n} : null;
-  fetch(CFG.sv, {method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({action:"ping", id:S.sv.id, stage:S.stage||"", prev:prev})})
-   .then(function(){ try{ localStorage.setItem("khutwa-opens", JSON.stringify({d:t, n:1})); }catch(e){} }).catch(function(){}); }
+  fetch(CFG.sv, {method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({action:"ping", id:S.sv.id, stage:S.stage||"", date:today()})}).catch(function(){}); }
 
 /* ---- announcements: shown once, on the next open, to the stages they target ---- */
 function newsCheck(done){ if(!CFG.sv || !S.setup || !navigator.onLine) return done && done();
@@ -3141,13 +3137,13 @@ var admTabsR = {
   var gr = function(a, b){ if(!b) return a ? "جديد" : "—"; var p = Math.round(100*(a-b)/b); return (p>=0?"▲ ":"▼ ")+Math.abs(p)+"% عن الأسبوع اللي فات"; };
   var cls = function(a, b){ return !b ? "" : (a>=b ? "adm-up" : "adm-dn"); };
   h += '<div class="adm-grid">'+admKpi("أجهزة فتحت النهارده", t.devices||0, "بيتحدّث مع كل جهاز جديد يفتح")
-    + admKpi("فتحات امبارح", y.opens||0, (y.devices||0)+" جهاز · متوسط "+((y.devices? (y.opens/y.devices).toFixed(1) : "0"))+" فتحة للجهاز")
+    + admKpi("فتحات النهارده", t.opens||0, (t.devices||0)+" جهاز · متوسط "+((t.devices? (t.opens/t.devices).toFixed(1) : "0"))+" فتحة للجهاز")
     + admKpi("أجهزة آخر 7 أيام", w.devices||0, gr(w.devices||0, pw.devices||0), cls(w.devices||0, pw.devices||0))
     + admKpi("فتحات آخر 7 أيام", w.opens||0, gr(w.opens||0, pw.opens||0), cls(w.opens||0, pw.opens||0))
     + admKpi("أجهزة جديدة (7 أيام)", w.fresh||0, "إجمالي الأجهزة "+(u.totalDevices||0))+'</div>';
   var days = (u.days||[]).map(function(x){ return {week:x.day, opens:x.opens, devices:x.devices, fresh:x.fresh}; });
   var mxO = Math.max(4, Math.max.apply(null, days.map(function(x){ return x.opens; }).concat([0]))), mxD = Math.max(4, Math.max.apply(null, days.map(function(x){ return x.devices; }).concat([0])));
-  h += '<div class="adm-box"><h4>📱 الفتحات كل يوم</h4>'+admLine(days.slice(0,-1), [{k:"opens", min:0, max:mxO, c:"#1f7a5a", grid:true, label:true, fmt:function(v){ return Math.round(v); }}])+'<div class="muted" style="font-size:12px">لحد امبارح. فتحات النهارده بتتحسب لما كل جهاز يفتح التطبيق بكرة.</div></div>';
+  h += '<div class="adm-box"><h4>📱 الفتحات كل يوم</h4>'+admLine(days, [{k:"opens", min:0, max:mxO, c:"#1f7a5a", grid:true, label:true, fmt:function(v){ return Math.round(v); }}])+'<div class="muted" style="font-size:12px">بتتحدّث لحظياً مع كل فتحة للتطبيق.</div></div>';
   h += '<div class="adm-two"><div class="adm-box"><h4>👥 أجهزة فتحت كل يوم</h4>'+admLine(days, [{k:"devices", min:0, max:mxD, c:"#5b7bb5", grid:true, label:true, fmt:function(v){ return Math.round(v); }}])+'</div>';
   h += '<div class="adm-box"><h4>🌱 أجهزة جديدة كل يوم</h4>'+admLine(days, [{k:"fresh", min:0, max:Math.max(4, Math.max.apply(null, days.map(function(x){ return x.fresh; }).concat([0]))), c:"#c0622e", grid:true, label:true, fmt:function(v){ return Math.round(v); }}])+'</div></div>';
   return h; },
