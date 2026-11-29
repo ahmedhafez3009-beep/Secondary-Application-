@@ -166,11 +166,19 @@ function ping_(d) {
   try {
     const today = day_(), dev = tab_(DEV, ['رقم الجهاز', 'أول يوم', 'آخر يوم', 'المرحلة']), days = tab_(DAY, ['اليوم', 'أجهزة فتحت', 'أجهزة جديدة', 'عدد الفتحات']);
     days.getRange('A:A').setNumberFormat('@'); dev.getRange('B:C').setNumberFormat('@');
+    if (!dev.getRange(1, 5).getValue()) dev.getRange(1, 5, 1, 3).setValues([['أتمّ الإعداد', 'أقصى خطوات', 'المصدر']]);
     const st = /^[a-z]\d$/.test(d.stage || '') ? d.stage : '';
+    const setv = d.set ? 1 : 0, steps = Math.max(0, Math.min(100000, Math.round(+d.steps || 0))), src = /^[a-zA-Z0-9_-]{1,16}$/.test(d.src || '') ? d.src : '';
     const f = dev.getRange('A:A').createTextFinder(d.id).matchEntireCell(true).findNext();
     let first = false, isNew = false;
-    if (!f) { dev.appendRow([d.id, today, today, st]); first = isNew = true; }
-    else if (dev.getRange(f.getRow(), 3).getValue() !== today) { dev.getRange(f.getRow(), 3, 1, 2).setValues([[today, st]]); first = true; }
+    if (!f) { dev.appendRow([d.id, today, today, st, setv, steps, src]); first = isNew = true; }
+    else {
+      const row = f.getRow();
+      if (dev.getRange(row, 3).getValue() !== today) { dev.getRange(row, 3, 1, 2).setValues([[today, st]]); first = true; }
+      else if (st) dev.getRange(row, 4).setValue(st);
+      const cur = dev.getRange(row, 5, 1, 3).getValues()[0];
+      dev.getRange(row, 5, 1, 3).setValues([[Math.max(+cur[0] || 0, setv), Math.max(+cur[1] || 0, steps), cur[2] || src]]);
+    }
     if (first) { const r = dayRow_(days, today); const v = days.getRange(r, 2, 1, 2).getValues()[0]; days.getRange(r, 2, 1, 2).setValues([[+v[0] + 1, +v[1] + (isNew ? 1 : 0)]]); }
     if (d.prev && d.prev.date) { const p = d.prev, n = Math.min(500, Math.max(0, Math.round(+p.opens || 0))); if (n && /^\d{4}-\d{2}-\d{2}$/.test(p.date) && p.date < today) { const r = dayRow_(days, p.date); days.getRange(r, 4).setValue(+days.getRange(r, 4).getValue() + n); } }
     else { const vd = /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? d.date : today; const r = dayRow_(days, vd); days.getRange(r, 4).setValue(+days.getRange(r, 4).getValue() + 1); }
@@ -185,8 +193,21 @@ function usage_(span) {
   for (let i = n - 1; i >= 0; i--) { const k = day_(new Date(Date.now() - i * 864e5)); out.push(Object.assign({ day: k }, map[k] || { devices: 0, fresh: 0, opens: 0 })); }
   const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
   const last7 = out.slice(-7), prev7 = out.slice(-14, -7);
+  let funnel = { opened: 0, setup: 0, studied: 0, returned: 0 }, sources = {};
+  if (dv && dv.getLastRow() > 1) {
+    const dr = dv.getRange(2, 1, dv.getLastRow() - 1, 7).getValues();
+    dr.forEach(r => {
+      if (!r[0]) return;
+      funnel.opened++;
+      if ((+r[4] || 0) === 1 || (r[3] || '')) funnel.setup++;
+      if ((+r[5] || 0) >= 1) funnel.studied++;
+      const fd = r[1] ? String(r[1]) : '', ld = r[2] ? String(r[2]) : '';
+      if (fd && ld && fd !== ld) funnel.returned++;
+      const s = r[6] ? String(r[6]) : 'مباشر'; sources[s] = (sources[s] || 0) + 1;
+    });
+  }
   return { days: out, today: out[out.length - 1], yesterday: out[out.length - 2] || null,
-    totalDevices: dv ? Math.max(0, dv.getLastRow() - 1) : 0,
+    totalDevices: dv ? Math.max(0, dv.getLastRow() - 1) : 0, funnel: funnel, sources: sources,
     week: { devices: sum(last7, x => x.devices), opens: sum(last7, x => x.opens), fresh: sum(last7, x => x.fresh) },
     prevWeek: { devices: sum(prev7, x => x.devices), opens: sum(prev7, x => x.opens), fresh: sum(prev7, x => x.fresh) } };
 }

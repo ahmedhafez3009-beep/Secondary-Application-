@@ -2048,9 +2048,13 @@ $("svyGo").addEventListener("click", function(){ if(!svPick.r || !svPick.a) retu
 window.addEventListener("online", svFlush);
 
 /* ---- usage: one ping per app open, counted the same day ---- */
+/* first-touch source (?src=fb|yt|share|...) for the funnel */
+(function(){ try{ var m = (location.search||"").match(/[?&]src=([a-zA-Z0-9_-]{1,16})/); if(m && !localStorage.getItem("khutwa-src")) localStorage.setItem("khutwa-src", m[1]); }catch(e){} })();
+function srcTag(){ try{ return localStorage.getItem("khutwa-src")||""; }catch(e){ return ""; } }
 function usePing(){ var adm = false; try{ adm = localStorage.getItem("khutwa-admin-dev")==="1"; }catch(e){} if(adm || !CFG.sv || S.noStats || navigator.doNotTrack==="1" || !/^https?:$/.test(location.protocol)) return;
   if(!S.sv.id){ var a = new Uint8Array(8); try{ crypto.getRandomValues(a); }catch(e){ for(var i=0;i<8;i++) a[i] = Math.random()*256; } S.sv.id = Array.prototype.map.call(a, function(x){ return ("0"+x.toString(16)).slice(-2); }).join(""); save(); }
-  fetch(CFG.sv, {method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({action:"ping", id:S.sv.id, stage:S.stage||"", date:today()})}).catch(function(){}); }
+  var steps = 0; try{ steps = countSteps(S); }catch(e){}
+  fetch(CFG.sv, {method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({action:"ping", id:S.sv.id, stage:S.stage||"", date:today(), set:(S.setup?1:0), steps:steps, src:srcTag()})}).catch(function(){}); }
 
 /* ---- announcements: shown once, on the next open, to the stages they target ---- */
 function newsCheck(done){ if(!CFG.sv || !S.setup || !navigator.onLine) return done && done();
@@ -2105,6 +2109,12 @@ var admTabsR = {
   h += '<div class="adm-box"><h4>📱 الفتحات كل يوم</h4>'+admLine(days, [{k:"opens", min:0, max:mxO, c:"#1f7a5a", grid:true, label:true, fmt:function(v){ return Math.round(v); }}])+'<div class="muted" style="font-size:12px">بتتحدّث لحظياً مع كل فتحة للتطبيق.</div></div>';
   h += '<div class="adm-two"><div class="adm-box"><h4>👥 أجهزة فتحت كل يوم</h4>'+admLine(days, [{k:"devices", min:0, max:mxD, c:"#5b7bb5", grid:true, label:true, fmt:function(v){ return Math.round(v); }}])+'</div>';
   h += '<div class="adm-box"><h4>🌱 أجهزة جديدة كل يوم</h4>'+admLine(days, [{k:"fresh", min:0, max:Math.max(4, Math.max.apply(null, days.map(function(x){ return x.fresh; }).concat([0]))), c:"#c0622e", grid:true, label:true, fmt:function(v){ return Math.round(v); }}])+'</div></div>';
+  var fn = u.funnel || {opened:0,setup:0,studied:0,returned:0}, op = fn.opened||0;
+  var stages = [["📲 فتح التطبيق", fn.opened||0, "#1f7a5a"], ["⚙️ كمّل الإعداد", fn.setup||0, "#5b7bb5"], ["📚 ذاكر درس", fn.studied||0, "#c0622e"], ["🔁 رجع تاني", fn.returned||0, "#8a6d1f"]];
+  h += '<div class="adm-box"><h4>🫧 قُمع رحلة الطالب</h4>'+stages.map(function(s){ var w = op? Math.round(100*s[1]/op) : 0; return '<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px"><span>'+s[0]+'</span><span style="font-weight:700">'+s[1]+' · '+w+'%</span></div><div style="height:11px;background:var(--line);border-radius:6px;overflow:hidden"><div style="height:100%;width:'+w+'%;background:'+s[2]+'"></div></div></div>'; }).join("")+'<div class="muted" style="font-size:12px;margin-top:4px">النسبة من إجمالي اللي فتحوا التطبيق. كل ما النسبة تقع بين مرحلتين، دي النقطة اللي بتخسر فيها الناس وتحتاج تصلّحها.</div></div>';
+  var src = u.sources || {}, keys = Object.keys(src).sort(function(a,b){ return src[b]-src[a]; });
+  if(keys.length){ var srcLabel = {share:"🔁 مشاركة طالب", fb:"📘 فيسبوك", yt:"▶️ يوتيوب", "مباشر":"🔗 مباشر / غير معروف"};
+    h += '<div class="adm-box"><h4>🌐 مصدر الأجهزة</h4>'+keys.map(function(k){ return '<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px"><span>'+(srcLabel[k]||("🔗 "+esc(k)))+'</span><span style="font-weight:700">'+src[k]+'</span></div>'; }).join("")+'<div class="muted" style="font-size:12px;margin-top:6px">عشان نعرف أي قناة بتجيب ناس، استخدم لينكات فيها ?src=fb أو ?src=yt في البوستات والفيديوهات.</div></div>'; }
   return h; },
  tr: function(d){ var w = d.weeks||[], h = '';
   h += '<div class="adm-box"><h4>📈 متوسط التقييم أسبوع بأسبوع</h4>'+admLine(w, [{k:"rating", min:1, max:5, c:"#1f7a5a", grid:true, label:true, fmt:function(v){ return (+v).toFixed(1); }}])+'</div>';
