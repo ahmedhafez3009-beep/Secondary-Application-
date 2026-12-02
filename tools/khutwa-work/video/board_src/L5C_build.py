@@ -2,7 +2,6 @@ import re,json,sys
 V='/home/claude/secondary-application-/tools/khutwa-work/video/'
 md=open(V+'hist_l5_script_v1.md',encoding='utf-8').read()
 sec=md.split('## BOARD L5C')[1].split('### كروت الحفظ — L5C')[0]
-rc=md.split('### دقيقة المراجعة RC')[1].split('\n---')[0]
 S={};SRC={}
 AR=str.maketrans('0123456789','٠١٢٣٤٥٦٧٨٩')
 def src(x):
@@ -20,23 +19,20 @@ def src(x):
     return r.translate(AR)
 for l in sec.splitlines():
     c=[x.strip() for x in l.split('|')]
-    if len(c)>4 and re.match(r'^(5C\.\d+|APP)$',c[1]): S[c[1]]=c[2];SRC[c[1]]=src(c[4])
-for l in rc.splitlines():
-    c=[x.strip() for x in l.split('|')]
-    if len(c)>3 and re.match(r'^RC\d+$',c[1]): S[c[1]]=c[2];SRC[c[1]]='مراجعة'
-assert len(S)==57,len(S)  # +APP (تنويه تطبيق خُطوة)
+    if len(c)>4 and re.match(r'^5C\.\d+$',c[1]): S[c[1]]=c[2];SRC[c[1]]=src(c[4])
+assert len(S)==32,len(S)  # 12-02: L5C بتقف عند 5C.32؛ التدريبات والمراجعة والختام اتنقلوا لـ L5D
 if len(sys.argv)>1:
     for k,t in S.items(): print(k,'|',SRC[k],'|',t)
     sys.exit()
 NP=6
 t=open(V+'board_template.html',encoding='utf-8').read()
 import glob
-body=''.join(open(f,encoding='utf-8').read()+'\n' for f in sorted(glob.glob('/home/claude/out/tools/L5C_p[0-9].js')))+open('/home/claude/out/tools/APP_card.js',encoding='utf-8').read()+'\n'
+body=''.join(open(f,encoding='utf-8').read()+'\n' for f in sorted(glob.glob('/home/claude/out/tools/L5C_p[0-5].js')))
 a=t.index('/*__CONTENT_START__');b=t.index('/*__CONTENT_END__*/')+len('/*__CONTENT_END__*/')
 t=t[:a]+'/*__CONTENT_START__*/\nconst S='+json.dumps(S,ensure_ascii=False)+',SRC='+json.dumps(SRC,ensure_ascii=False)+';\n'+body+'\n/*__CONTENT_END__*/'+t[b:]
-t,n1=re.subn(r'<title>.*?</title>','<title>خُطوة · تاريخ · الدرس ٥ · السبورة L5C (الفصل ٣ · الإيد بخمس صوابع: سياسات الاحتلال البريطاني، والتدريبات والختام)</title>',t)
-t,n2=re.subn(r'<p id="note">نسخة v7 · الافتتاحية A0 \+ الشرايح A1–A3 \(السكريبت v3 \+ تبسيط v4\)\.','<p id="note">نسخة v1 · السبورة L5C (الدرس ٥ · الفصل ٣ · الإيد بخمس صوابع: سياسات الاحتلال البريطاني ١٨٨٢–١٩١٤م، وتدريبات الدرس، ودقيقة المراجعة RC والختام).',t)
-H=12600
+t,n1=re.subn(r'<title>.*?</title>','<title>خُطوة · تاريخ · الدرس ٥ · السبورة L5C (الفصل ٣ · الإيد بخمس صوابع: سياسات الاحتلال البريطاني)</title>',t)
+t,n2=re.subn(r'<p id="note">نسخة v7 · الافتتاحية A0 \+ الشرايح A1–A3 \(السكريبت v3 \+ تبسيط v4\)\.','<p id="note">نسخة v1 · السبورة L5C (الدرس ٥ · الفصل ٣ · الإيد بخمس صوابع: سياسات الاحتلال البريطاني ١٨٨٢–١٩١٤م؛ تدريبات الدرس والمراجعة والختام في السبورة L5D «ركن الامتحان»).',t)
+H=8800
 t,n3=re.subn(r'<rect y="-1800" width="3200" height="3600"','<rect y="-1800" width="3200" height="%d"'%H,t)
 assert (n1,n2,n3)==(1,1,2),(n1,n2,n3)
 t,n4=re.subn(r"if\(l!==curL\)\{curL=l;","if(l!==curL){curL=l;$('#sub').style.fontSize=l&&l.tk.length>27?'.74em':l&&l.tk.length>21?'.88em':'';",t)
