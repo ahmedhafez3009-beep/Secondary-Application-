@@ -2,7 +2,6 @@ import re,json,sys
 V='/home/claude/secondary-application-/tools/khutwa-work/video/'
 md=open(V+'hist_l3_script_v1.md',encoding='utf-8').read()
 sec=md.split('## BOARD L3C')[1].split('### كروت الحفظ — L3C')[0]
-rc=md.split('### دقيقة المراجعة RC')[1].split('\n---')[0]
 S={};SRC={}
 AR=str.maketrans('0123456789','٠١٢٣٤٥٦٧٨٩')
 def src(x):
@@ -20,27 +19,24 @@ def src(x):
     return r.translate(AR)
 for l in sec.splitlines():
     c=[x.strip() for x in l.split('|')]
-    if len(c)>4 and re.match(r'^(3C\.\d+|APP)$',c[1]): S[c[1]]=c[2];SRC[c[1]]=src(c[4])
-for l in rc.splitlines():
-    c=[x.strip() for x in l.split('|')]
-    if len(c)>3 and re.match(r'^RC\d+$',c[1]): S[c[1]]=c[2];SRC[c[1]]='مراجعة'
-assert len(S)==64,len(S)  # +APP (تنويه تطبيق خُطوة)
+    if len(c)>4 and re.match(r'^3C\.\d+$',c[1]): S[c[1]]=c[2];SRC[c[1]]=src(c[4])
+assert len(S)==32,len(S)  # 11-28: L3C بتقف عند 3C.32؛ التدريبات والمراجعة والختام اتنقلوا لـ L3D
 if len(sys.argv)>1:
     for k,t in S.items(): print(k,'|',SRC[k],'|',t)
     sys.exit()
-NP=7
+NP=6  # p0–p4 زي ما هم + p5 = زووم النهاية (من غير توقيع)
 t=open(V+'board_template.html',encoding='utf-8').read()
-body=''.join(open('/home/claude/out/tools/L3C_p%d.js'%i,encoding='utf-8').read()+'\n' for i in range(NP))+open('/home/claude/out/tools/APP_card.js',encoding='utf-8').read()+'\n'
+body=''.join(open('/home/claude/out/tools/L3C_p%d.js'%i,encoding='utf-8').read()+'\n' for i in range(NP))
 a=t.index('/*__CONTENT_START__');b=t.index('/*__CONTENT_END__*/')+len('/*__CONTENT_END__*/')
 t=t[:a]+'/*__CONTENT_START__*/\nconst S='+json.dumps(S,ensure_ascii=False)+',SRC='+json.dumps(SRC,ensure_ascii=False)+';\n'+body+'\n/*__CONTENT_END__*/'+t[b:]
-t,n1=re.subn(r'<title>.*?</title>','<title>خُطوة · تاريخ · الدرس ٣ · السبورة L3C (الفصل ٣ · الاقتصاد ومكانة مصر وتدريبات الدرس والختام)</title>',t)
-t,n2=re.subn(r'<p id="note">نسخة v7 · الافتتاحية A0 \+ الشرايح A1–A3 \(السكريبت v3 \+ تبسيط v4\)\.','<p id="note">نسخة v1 · السبورة L3C (الدرس ٣ · الفصل ٣ · الاقتصاد ومكانة مصر، وتدريبات الدرس، ومراجعة الدرس كله والختام).',t)
-H=10800
+t,n1=re.subn(r'<title>.*?</title>','<title>خُطوة · تاريخ · الدرس ٣ · السبورة L3C (الفصل ٣ · الاقتصاد ومكانة مصر)</title>',t)
+t,n2=re.subn(r'<p id="note">نسخة v7 · الافتتاحية A0 \+ الشرايح A1–A3 \(السكريبت v3 \+ تبسيط v4\)\.','<p id="note">نسخة v1 · السبورة L3C (الدرس ٣ · الفصل ٣ · الاقتصاد ومكانة مصر؛ تدريبات الدرس ومراجعته والختام في السبورة L3D).',t)
+H=6400
 t,n3=re.subn(r'<rect y="-1800" width="3200" height="3600"','<rect y="-1800" width="3200" height="%d"'%H,t)
 assert (n1,n2,n3)==(1,1,2),(n1,n2,n3)
 t,n4=re.subn(r"if\(l!==curL\)\{curL=l;","if(l!==curL){curL=l;$('#sub').style.fontSize=l&&l.tk.length>27?'.74em':l&&l.tk.length>21?'.88em':'';",t)
 assert n4==1
-# patch: مقاسات النص ثابتة مهما كان الزووم (علشان الزووم الأخير على ١٤ صف ما يغيّرش عرض الكلمات)
+# patch: مقاسات النص ثابتة مهما كان الزووم (علشان الزووم الأخير على الورقة كلها ما يغيّرش عرض الكلمات)
 t,n5=re.subn(r"#world text\{font-family:Lalezar,Cairo,Tahoma,sans-serif\}","#world text{font-family:Lalezar,Cairo,Tahoma,sans-serif;text-rendering:geometricPrecision}",t)
 assert n5==1
 open('/home/claude/out/khutwa_hist_board_L3C.html','w',encoding='utf-8').write(t)

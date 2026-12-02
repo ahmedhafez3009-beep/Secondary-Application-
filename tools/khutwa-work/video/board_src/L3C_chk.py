@@ -1,7 +1,7 @@
 import re,json,subprocess,sys
 sys.argv=['x','x']
 exec(open('/home/claude/out/tools/L3C_build.py').read().split("if len(sys.argv)>1")[0])
-txt=''.join(open('/home/claude/out/tools/L3C_p%d.js'%i,encoding='utf-8').read() for i in range(1,7))
+txt=''.join(open('/home/claude/out/tools/L3C_p%d.js'%i,encoding='utf-8').read() for i in range(1,6))
 # split by L('id'
 parts=re.split(r"\bL\('([^']+)',",txt)
 bad=0
