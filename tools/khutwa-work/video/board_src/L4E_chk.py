@@ -1,7 +1,9 @@
 import re,json,subprocess,sys
 sys.argv=['x','x']
-exec(open('/home/claude/out/tools/L3C_build.py').read().split("if len(sys.argv)>1")[0])
-txt=''.join(open('/home/claude/out/tools/L3C_p%d.js'%i,encoding='utf-8').read() for i in range(1,7))
+exec(open('/home/claude/out/tools/L4E_build.py').read().split("if len(sys.argv)>1")[0])
+import glob
+txt=''.join(open(f,encoding='utf-8').read() for f in sorted(glob.glob('/home/claude/out/tools/L4E_p[2-9].js')))
+txt=re.sub(r"const Q[ABC]=\[[\s\S]*?\}\];",'',txt)  # مواصفات الأسئلة بتتفحص بـ L4E_txt.js والفريمات
 # split by L('id'
 parts=re.split(r"\bL\('([^']+)',",txt)
 bad=0
