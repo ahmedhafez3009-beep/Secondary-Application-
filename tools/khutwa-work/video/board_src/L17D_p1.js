@@ -50,7 +50,7 @@ function QLAY(Q){const p=QPARTS(Q),top=Q.top||78,X0=20,X1=1046,bs='اجتهاد 
    if(Q.split){const AZ=[[0,0,0,0,26,38],[0,0,0,0,24,35],[0,0,0,0,22,33]].concat(SZS);for(const z of AZ){const n2=LAY(p.at.slice(0,p.end+1),aw,z[4],new Set(p.nl),aw-bw-50-(Q.jr||0)).length,h2=14+n2*z[5]+10;if(a0+h2<=526||z==AZ[AZ.length-1]){asz=z;an2=n2;ah2=h2;break}}}
    return {p,sz,asz,top,X0,X1,qh,qw,bw,bs,ms,slot,nic,q:{y0:top,y1},mb:{x0:X0,x1:X1,y0:m0,y1:m1},ab:{x0:X0,x1:X1,y0:a0,y1:a0+ah2},an:an2}}}}
 /* (١) السؤال */
-function QS(Q){const Lo=QLAY(Q);Q.L=Lo;const {p,sz,X0,X1,qw}=Lo,[qs,ql,cs,crow]=sz,y0=Lo.q.y0,t=TKS();
+function QS(Q){const Lo=QLAY(Q);Q.L=Lo;Q.ox=ox;Q.oy=oy;const {p,sz,X0,X1,qw}=Lo,[qs,ql,cs,crow]=sz,y0=Lo.q.y0,t=TKS();
  if(t.length!=p.qt.length)throw new Error('QS tokens '+Q.id);
  P(.02,RR(X0,y0,X1-X0,Lo.qh,14),N,3,.6,'#fff');STEP(.12,X0+8,y0+8,'١',N);
  P(.05,CI(X1-26,y0+26,17),R,3,.3,R);W(.12,X1-26,y0+33,Q.b,Q.b.length>1?16:20,'#fff','middle');
@@ -94,7 +94,7 @@ function QJ(Q){const Lo=Q.L,b=Lo.ab,p=Lo.p,[qs,ql,cs,crow,as,al]=Lo.asz||Lo.sz,t
  const aw=b.x1-24-(b.x0+16);
  const f=FLOW(0,p.end,b.x1-24,b.y0+14+al*.72,aw,as,N,al,{w0:aw-Lo.bw-50-(Q.jr||0),nl:p.nl,cf:i=>i<p.a0?G:N});
  if(p.t0>0)FLOW(p.t0,t.length-1,b.x1-24,f.last+al,aw,as,GD,al);
- const m=/^\((.)\)/.exec(t[p.a0].w);if(m&&Q.C){const c=Q.C[m[1]],o=t[p.a0].s/OS;P(o,CI(c.cx,c.cy-7,21),G,4,.4);HLR(c.f.ch,c.a,c.b,o,G,'underline')}
+ const m=/^\((.)\)/.exec(t[p.a0].w);if(m&&Q.C){const c=Q.C[m[1]],o=t[p.a0].s/OS,so=[ox,oy];ox=Q.ox;oy=Q.oy;P(o,CI(c.cx,c.cy-7,21),G,4,.4);[ox,oy]=so;HLR(c.f.ch,c.a,c.b,o,G,'underline')}
  const o=t[Math.min(1,t.length-1)].s/OS+.1,bw=Lo.bw;
  P(o,RR(b.x0+46,b.y0+9,bw,28,14),YD,2.5,.3,'#FFF4D6');W(o+.1,b.x0+46+bw-12,b.y0+29,Lo.bs,15,YD);chime(o);
  if(Q.jf)Q.jf(Lo)}
